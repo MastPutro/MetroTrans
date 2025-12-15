@@ -1,4 +1,5 @@
 export interface User {
+    jabatan: any;
     divisi: any;
     ukuran_seragam: any;
     npwp: any;

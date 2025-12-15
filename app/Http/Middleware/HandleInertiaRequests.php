@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -29,20 +30,41 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        // return [
-        //     ...parent::share($request),
-        //     'auth' => [
-        //         'user' => $request->user(),
-        //     ],
-        // ];
         return array_merge(parent::share($request), [
             'auth' => [
                 'user' => fn () => $request->user()
-                    ? $request->user()->only(['id', 'name', 'email', 'idcard', 'site', 'foto', 'status_data', 'status_user', 'tempat_tgl_lahir', 'ktp', 'alamat', 'domisili', 'whatsapp', 'bank', 'no_rekening', 'npwp', 'ukuran_seragam', 'divisi']) + [
+                    ? $request->user()->only([
+                        'id', 
+                        'name', 
+                        'email', 
+                        'idcard', 
+                        'site', 
+                        'status_data', 
+                        'status_user', 
+                        'tempat_tgl_lahir', 
+                        'ktp', 
+                        'alamat', 
+                        'domisili', 
+                        'whatsapp', 
+                        'bank', 
+                        'no_rekening', 
+                        'npwp', 
+                        'ukuran_seragam', 
+                        'divisi', 
+                        'jabatan'
+                    ]) + [
+                        'foto' => $request->user()->foto 
+                            ? Storage::url('profile-photos/' . $request->user()->foto)
+                            : null,
                         'roles' => $request->user()->getRoleNames(),
                         'permissions' => $request->user()->getAllPermissions()->pluck('name'),
                     ]
                     : null,
+            ],
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+                'status' => fn () => $request->session()->get('status'),
             ],
         ]);
     }

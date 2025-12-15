@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,43 +28,40 @@ class ProfileController extends Controller
     /**
      * Update the user's profile information.
      */
-    // public function update(ProfileUpdateRequest $request): RedirectResponse
-    // {
-    //     $request->user()->fill($request->validated());
-
-    //     if ($request->user()->isDirty('email')) {
-    //         $request->user()->email_verified_at = null;
-    //     }
-
-    //     $request->user()->save();
-
-    //     return Redirect::route('profile.edit');
-    // }
-
-    public function update(ProfileUpdateRequest $request)
+    public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $user = $request->user();
         $data = $request->validated();
 
+        // Handle foto upload
         if ($request->hasFile('foto')) {
             // Delete old photo if exists
-            if ($user->foto) {
-                Storage::delete('public/profile-photos/'.$user->foto);
+            if ($user->foto && Storage::disk('public')->exists('profile-photos/' . $user->foto)) {
+                Storage::disk('public')->delete('profile-photos/' . $user->foto);
             }
 
             // Store new photo
-            $path = $request->file('foto')->store('profile-photos', 'public');
-            $data['foto'] = basename($path);
+            $file = $request->file('foto');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $file->storeAs('profile-photos', $filename, 'public');
+            
+            $data['foto'] = $filename;
         } else {
+            // Jangan hapus foto yang sudah ada jika tidak ada upload baru
             unset($data['foto']);
         }
 
+        // Handle email verification
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+
+        // Update user data
         $user->update($data);
 
-        dd($data);
-
-        return redirect()->route('profile.edit')->with('status', 'profile-updated');
+        return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
+
     /**
      * Delete the user's account.
      */
@@ -74,6 +72,11 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        // Delete profile photo if exists
+        if ($user->foto && Storage::disk('public')->exists('profile-photos/' . $user->foto)) {
+            Storage::disk('public')->delete('profile-photos/' . $user->foto);
+        }
 
         Auth::logout();
 

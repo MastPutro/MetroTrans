@@ -23,5 +23,13 @@ class Absensi extends Model
         'keterangan',
         'lama_kerja',
         'detail_shift',
+        'telepon',
+        'foto',
+    ];
+    protected $casts = [
+        'waktu_masuk' => 'datetime',
+        'waktu_keluar' => 'datetime',
+        'tanggal_masuk' => 'date',
+        'tanggal_keluar' => 'date',
     ];
 }

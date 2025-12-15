@@ -6,7 +6,6 @@ import { Transition } from '@headlessui/react';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler, useState } from 'react';
 
-
 type UserProfileForm = {
     name: string;
     email: string;
@@ -25,7 +24,6 @@ type UserProfileForm = {
     divisi: string;
 };
 
-
 export default function UpdateProfileInformation({
     mustVerifyEmail,
     status,
@@ -38,25 +36,24 @@ export default function UpdateProfileInformation({
     const user = usePage().props.auth.user;
     const [previewImage, setPreviewImage] = useState<string | null>(user.foto || null);
 
-    const { data, setData, patch, errors, processing, recentlySuccessful, reset } =
-    useForm<UserProfileForm>({
-        name: user.name,
-        email: user.email,
-        idcard: user.idcard || '',
-        foto: null,
-        site: user.site || '',
-        tempat_tgl_lahir: user.tempat_tgl_lahir || '',
-        ktp: user.ktp || '',
-        alamat: user.alamat || '',
-        domisili: user.domisili || '',
-        whatsapp: user.whatsapp || '',
-        bank: user.bank || '',
-        no_rekening: user.no_rekening || '',
-        npwp: user.npwp || '',
-        ukuran_seragam: user.ukuran_seragam || '',
-        divisi: user.divisi || '',
-    });
-
+    const { data, setData, post, errors, processing, recentlySuccessful, reset } =
+        useForm<UserProfileForm>({
+            name: user.name || '',
+            email: user.email || '',
+            idcard: user.idcard || '',
+            foto: null,
+            site: user.site || '',
+            tempat_tgl_lahir: user.tempat_tgl_lahir || '',
+            ktp: user.ktp || '',
+            alamat: user.alamat || '',
+            domisili: user.domisili || '',
+            whatsapp: user.whatsapp || '',
+            bank: user.bank || '',
+            no_rekening: user.no_rekening || '',
+            npwp: user.npwp || '',
+            ukuran_seragam: user.ukuran_seragam || '',
+            divisi: user.divisi || '',
+        });
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -73,10 +70,20 @@ export default function UpdateProfileInformation({
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
 
-        patch(route('profile.update'), {
+        // Gunakan post dengan _method: 'PATCH' untuk file upload
+        post(route('profile.update'), {
             preserveScroll: true,
-            onSuccess: () => reset('foto'),
-            forceFormData: true, // ⬅️ WAJIB untuk upload file
+            onSuccess: () => {
+                reset('foto');
+                // Update preview image dari user data yang baru
+                if (user.foto) {
+                    setPreviewImage(user.foto);
+                }
+            },
+            onError: (errors) => {
+                console.error('Update errors:', errors);
+            },
+            forceFormData: true, // Penting untuk upload file
         });
     };
 
@@ -93,37 +100,44 @@ export default function UpdateProfileInformation({
             </header>
 
             <form onSubmit={submit} className="mt-6 space-y-6">
+                {/* Hidden input for _method */}
+                <input type="hidden" name="_method" value="PATCH" />
+
                 {/* Profile Photo */}
                 <div>
                     <InputLabel htmlFor="foto" value="Profile Photo" />
 
-                    <div className="mt-2 flex items-center">
+                    <div className="mt-2 flex items-center gap-4">
                         {previewImage ? (
                             <img
                                 src={previewImage}
                                 alt="Profile"
-                                className="h-20 w-20 rounded-full object-cover"
+                                className="h-20 w-20 rounded-full object-cover border-2 border-gray-200"
                             />
                         ) : (
-                            <div className="h-20 w-20 rounded-full bg-gray-200 flex items-center justify-center">
-                                <span className="text-gray-500">No photo</span>
+                            <div className="h-20 w-20 rounded-full bg-gray-200 flex items-center justify-center border-2 border-gray-300">
+                                <span className="text-gray-500 text-xs">No photo</span>
                             </div>
                         )}
 
                         <label
                             htmlFor="foto"
-                            className="ml-4 cursor-pointer rounded-md border border-gray-300 bg-white py-2 px-3 text-sm font-medium leading-4 text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                            className="cursor-pointer rounded-md border border-gray-300 bg-white py-2 px-4 text-sm font-medium leading-4 text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition"
                         >
-                            Change
+                            Change Photo
                             <input
                                 id="foto"
                                 type="file"
                                 className="sr-only"
                                 onChange={handleImageChange}
-                                accept="image/*"
+                                accept="image/jpeg,image/png,image/jpg,image/gif"
                             />
                         </label>
                     </div>
+
+                    <p className="mt-1 text-xs text-gray-500">
+                        JPG, PNG, GIF up to 2MB
+                    </p>
 
                     <InputError className="mt-2" message={errors.foto} />
                 </div>
@@ -138,7 +152,6 @@ export default function UpdateProfileInformation({
                             value={data.name}
                             onChange={(e) => setData('name', e.target.value)}
                             required
-                            isFocused
                             autoComplete="name"
                         />
                         <InputError className="mt-2" message={errors.name} />
@@ -165,6 +178,7 @@ export default function UpdateProfileInformation({
                             className="mt-1 block w-full"
                             value={data.idcard}
                             onChange={(e) => setData('idcard', e.target.value)}
+                            autoComplete="off"
                         />
                         <InputError className="mt-2" message={errors.idcard} />
                     </div>
@@ -176,6 +190,7 @@ export default function UpdateProfileInformation({
                             className="mt-1 block w-full"
                             value={data.site}
                             onChange={(e) => setData('site', e.target.value)}
+                            autoComplete="off"
                         />
                         <InputError className="mt-2" message={errors.site} />
                     </div>
@@ -190,6 +205,8 @@ export default function UpdateProfileInformation({
                             className="mt-1 block w-full"
                             value={data.tempat_tgl_lahir}
                             onChange={(e) => setData('tempat_tgl_lahir', e.target.value)}
+                            placeholder="Jakarta, 01 Januari 1990"
+                            autoComplete="off"
                         />
                         <InputError className="mt-2" message={errors.tempat_tgl_lahir} />
                     </div>
@@ -201,6 +218,7 @@ export default function UpdateProfileInformation({
                             className="mt-1 block w-full"
                             value={data.ktp}
                             onChange={(e) => setData('ktp', e.target.value)}
+                            autoComplete="off"
                         />
                         <InputError className="mt-2" message={errors.ktp} />
                     </div>
@@ -212,6 +230,7 @@ export default function UpdateProfileInformation({
                             className="mt-1 block w-full"
                             value={data.alamat}
                             onChange={(e) => setData('alamat', e.target.value)}
+                            autoComplete="street-address"
                         />
                         <InputError className="mt-2" message={errors.alamat} />
                     </div>
@@ -223,6 +242,7 @@ export default function UpdateProfileInformation({
                             className="mt-1 block w-full"
                             value={data.domisili}
                             onChange={(e) => setData('domisili', e.target.value)}
+                            autoComplete="off"
                         />
                         <InputError className="mt-2" message={errors.domisili} />
                     </div>
@@ -237,6 +257,8 @@ export default function UpdateProfileInformation({
                             className="mt-1 block w-full"
                             value={data.whatsapp}
                             onChange={(e) => setData('whatsapp', e.target.value)}
+                            placeholder="08xxxxxxxxxx"
+                            autoComplete="tel"
                         />
                         <InputError className="mt-2" message={errors.whatsapp} />
                     </div>
@@ -248,6 +270,7 @@ export default function UpdateProfileInformation({
                             className="mt-1 block w-full"
                             value={data.bank}
                             onChange={(e) => setData('bank', e.target.value)}
+                            autoComplete="off"
                         />
                         <InputError className="mt-2" message={errors.bank} />
                     </div>
@@ -259,6 +282,7 @@ export default function UpdateProfileInformation({
                             className="mt-1 block w-full"
                             value={data.no_rekening}
                             onChange={(e) => setData('no_rekening', e.target.value)}
+                            autoComplete="off"
                         />
                         <InputError className="mt-2" message={errors.no_rekening} />
                     </div>
@@ -270,6 +294,7 @@ export default function UpdateProfileInformation({
                             className="mt-1 block w-full"
                             value={data.npwp}
                             onChange={(e) => setData('npwp', e.target.value)}
+                            autoComplete="off"
                         />
                         <InputError className="mt-2" message={errors.npwp} />
                     </div>
@@ -284,6 +309,8 @@ export default function UpdateProfileInformation({
                             className="mt-1 block w-full"
                             value={data.ukuran_seragam}
                             onChange={(e) => setData('ukuran_seragam', e.target.value)}
+                            placeholder="S, M, L, XL, XXL"
+                            autoComplete="off"
                         />
                         <InputError className="mt-2" message={errors.ukuran_seragam} />
                     </div>
@@ -295,6 +322,7 @@ export default function UpdateProfileInformation({
                             className="mt-1 block w-full"
                             value={data.divisi}
                             onChange={(e) => setData('divisi', e.target.value)}
+                            autoComplete="off"
                         />
                         <InputError className="mt-2" message={errors.divisi} />
                     </div>
@@ -308,7 +336,7 @@ export default function UpdateProfileInformation({
                                 href={route('verification.send')}
                                 method="post"
                                 as="button"
-                                className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                                className="ml-1 rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
                             >
                                 Click here to re-send the verification email.
                             </Link>
@@ -324,7 +352,9 @@ export default function UpdateProfileInformation({
                 )}
 
                 <div className="flex items-center gap-4">
-                    <PrimaryButton disabled={processing}>Save Changes</PrimaryButton>
+                    <PrimaryButton disabled={processing}>
+                        {processing ? 'Saving...' : 'Save Changes'}
+                    </PrimaryButton>
 
                     <Transition
                         show={recentlySuccessful}
@@ -333,7 +363,7 @@ export default function UpdateProfileInformation({
                         leave="transition ease-in-out"
                         leaveTo="opacity-0"
                     >
-                        <p className="text-sm text-gray-600">Saved.</p>
+                        <p className="text-sm text-green-600">Saved successfully!</p>
                     </Transition>
                 </div>
             </form>

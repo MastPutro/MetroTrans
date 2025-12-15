@@ -27,6 +27,8 @@ return new class extends Migration
             $table->string('keterangan')->nullable(); // Optional field for
             $table->string('lama_kerja')->nullable(); // Optional field for duration of work
             $table->string('detail_shift')->nullable(); // Optional field for shift details
+            $table->string('telepon')->nullable();
+            $table->string('foto')->nullable();
             $table->timestamps();
         });
     }
